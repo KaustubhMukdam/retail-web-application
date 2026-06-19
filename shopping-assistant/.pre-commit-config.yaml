@@ -1,0 +1,33 @@
+repos:
+  # ---------------------------------------------------------------------------
+  # General hygiene hooks
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: detect-private-key        # flags hardcoded secrets / API keys
+      - id: check-yaml                # validates YAML syntax
+      - id: check-toml                # validates TOML syntax
+      - id: trailing-whitespace       # strips trailing whitespace
+      - id: end-of-file-fixer         # ensures files end with a newline
+      - id: check-merge-conflict      # blocks accidental merge-conflict markers
+
+  # ---------------------------------------------------------------------------
+  # Semgrep — static analysis & secrets ruleset
+  # Uses language: python + additional_dependencies so pre-commit manages its
+  # own isolated environment. This avoids the Windows long-path git-clone
+  # error and the PATH resolution issue with venv scripts that contain spaces.
+  # ---------------------------------------------------------------------------
+  - repo: local
+    hooks:
+      - id: semgrep-secrets
+        name: semgrep (secrets)
+        language: python
+        entry: semgrep
+        args:
+          - --config=.semgrep.yaml   # local rules — no network/auth required
+          - --error                  # exit non-zero on any ERROR-severity finding
+        additional_dependencies:
+          - semgrep>=1.70.0
+        types: [python]
+        pass_filenames: false

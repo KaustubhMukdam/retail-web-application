@@ -1,0 +1,42 @@
+rules:
+  # ---------------------------------------------------------------------------
+  # Detect hardcoded Google API keys (AIzaSy... pattern, 39 chars total)
+  # ---------------------------------------------------------------------------
+  - id: hardcoded-google-api-key
+    patterns:
+      - pattern: $VAR = "$KEY"
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: 'AIzaSy[0-9A-Za-z_\-]{33}'
+    message: >
+      Hardcoded Google API key detected in '$VAR'.
+      Remove the key from source code and load it from an environment variable
+      or a secrets manager (e.g. GCP Secret Manager) instead.
+    languages: [python]
+    severity: ERROR
+    metadata:
+      category: security
+      cwe: "CWE-798: Use of Hard-coded Credentials"
+      owasp: "A07:2021 – Identification and Authentication Failures"
+
+  # ---------------------------------------------------------------------------
+  # Detect any bare assignment of a variable named *API_KEY* or *SECRET*
+  # (catches typos like GEMINI_API_KEY, OPENAI_SECRET, etc.)
+  # ---------------------------------------------------------------------------
+  - id: hardcoded-api-key-variable
+    patterns:
+      - pattern: $VAR = "$VALUE"
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: '(?i).*(api_key|secret_key|auth_token|access_token).*'
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: '.{8,}'          # non-trivial value (≥8 chars)
+    message: >
+      Possible hardcoded secret in variable '$VAR'.
+      Store credentials in environment variables or a secrets manager instead.
+    languages: [python]
+    severity: WARNING
+    metadata:
+      category: security
+      cwe: "CWE-798: Use of Hard-coded Credentials"
